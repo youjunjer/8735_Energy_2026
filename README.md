@@ -29,4 +29,6 @@
 
 IO18 的外接 LED 請串接限流電阻並接到 GND。`01_led` 和 `21_http_yolo` 都以高電位點亮 LED。
 
+電腦端的麵包模型訓練、相容性補丁與 webcam 測試見 [YOLOv7 訓練指南](yolo-training/README.md)。
+
 進一步的硬體與操作資訊見 [交接紀錄](HANDOFF.md)，各版功能見 [變更紀錄](CHANGELOG.md)。

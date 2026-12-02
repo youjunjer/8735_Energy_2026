@@ -1,0 +1,12 @@
+train: X:/bread/train/images
+val: X:/bread/val/images
+
+nc: 6
+names: ['Croissant', 'bread', 'hamburger', 'round', 'sandwich', 'toast']
+
+roboflow:
+  workspace: hardhat-afecl
+  project: -trhg5
+  version: 1
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/hardhat-afecl/-trhg5/dataset/1

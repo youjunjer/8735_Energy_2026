@@ -191,3 +191,21 @@ git diff --check
 - `20_bread` 選用 `06_LoadNNModelSource=sd`，模型路徑為 `sd:/NN_MDL/yolov7_tiny.nb`，信心門檻為 20%。已燒錄至 COM5。
 - `21_http_yolo` 選用 `06_LoadNNModelSource=flash`，使用內建 YOLOv4-tiny。開發板 IP 的 HTTP 80 埠提供動態 JPEG，人物偵測結果控制 IO18。已燒錄至 COM3，尚待驗證串流與 LED 的實際表現。
 - 兩個 YOLO 範例使用 NMK。重新編譯前，在各草稿資料夾建立 `WiFiPassword.local.h`，內容為 `#define WIFI_PASSWORD "你的 Wi-Fi 密碼"`。Git 會忽略此檔。
+
+## 2026-12-02 麵包模型訓練交接
+
+- 訓練於 2026-11-25 完成。先用官方 `yolov7-tiny.pt` 訓練 150 輪，再從第一階段的 `last.pt` 微調 100 輪。第二階段重新建立 optimizer，兩階段各自保存結果。
+- 使用 `.venv_cpu`（Python 3.11.9、PyTorch 2.7.1+cpu）、batch size 4、640×640、workers 0。
+- 資料集為 `bread`，含訓練 24 張、驗證 6 張。類別依序為 `Croissant`、`bread`、`hamburger`、`round`、`sandwich`、`toast`。同一原圖的增強版本可能跨越兩組，驗證分數可能偏高，實際辨識效果宜用獨立影像確認。
+- 兩階段各自最高的 mAP@0.5 由 0.9778 提升至 0.9951，mAP@0.5:0.95 由 0.5415 提升至 0.6119。追加訓練最後一輪 Precision 0.9735、Recall 1.0000、mAP@0.5 0.9951、mAP@0.5:0.95 0.5732、訓練總 loss 0.08089。
+- 最新 PyTorch 權重位於 `D:\115智慧節能\yolov7-pytorch\runs\train\bread_yolov7_tiny_cpu_continue100\weights\best.pt`。同目錄有 `last.pt`，上一層有 `results.txt`。開發板的 `yolov7_tiny.nb` 為另一個部署檔案，這次只確認了 `.pt` 權重。
+- 重新訓練時，現有 `bread\data.yaml` 使用 `X:/bread/...` 路徑。若重新登入後磁碟對應消失，確認 `X:` 未被占用，再執行 `subst X: "D:\115智慧節能"`，並以 Python `-X utf8` 執行訓練。
+
+用最新權重啟動 webcam 測試：
+
+```powershell
+Set-Location -LiteralPath 'D:\115智慧節能\yolov7-pytorch'
+.\.venv_cpu\Scripts\python.exe 01_yolo.py --weights 'runs\train\bread_yolov7_tiny_cpu_continue100\weights\best.pt' --device cpu
+```
+
+在辨識視窗按 Enter 將畫面儲存至 `captures`，按 Esc 結束。先前已用第一階段的 `best.pt` 啟動 webcam；追加訓練版的實際 webcam 表現待驗證。

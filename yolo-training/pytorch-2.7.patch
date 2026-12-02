@@ -1,0 +1,63 @@
+diff --git a/models/experimental.py b/models/experimental.py
+index 735d7aa..ba5f441 100644
+--- a/models/experimental.py
++++ b/models/experimental.py
+@@ -249,7 +249,9 @@ def attempt_load(weights, map_location=None):
+     model = Ensemble()
+     for w in weights if isinstance(weights, list) else [weights]:
+         attempt_download(w)
+-        ckpt = torch.load(w, map_location=map_location)  # load
++        # YOLOv7 checkpoints contain trusted model classes. PyTorch 2.6+
++        # defaults to weights_only=True, which cannot deserialize this format.
++        ckpt = torch.load(w, map_location=map_location, weights_only=False)  # load
+         model.append(ckpt['ema' if ckpt.get('ema') else 'model'].float().fuse().eval())  # FP32 model
+     
+     # Compatibility updates
+diff --git a/train.py b/train.py
+index 86c7e48..7068e75 100644
+--- a/train.py
++++ b/train.py
+@@ -68,7 +68,7 @@ def train(hyp, opt, device, tb_writer=None):
+     loggers = {'wandb': None}  # loggers dict
+     if rank in [-1, 0]:
+         opt.hyp = hyp  # add hyperparameters
+-        run_id = torch.load(weights, map_location=device).get('wandb_id') if weights.endswith('.pt') and os.path.isfile(weights) else None
++        run_id = torch.load(weights, map_location=device, weights_only=False).get('wandb_id') if weights.endswith('.pt') and os.path.isfile(weights) else None
+         wandb_logger = WandbLogger(opt, Path(opt.save_dir).stem, run_id, data_dict)
+         loggers['wandb'] = wandb_logger.wandb
+         data_dict = wandb_logger.data_dict
+@@ -84,7 +84,7 @@ def train(hyp, opt, device, tb_writer=None):
+     if pretrained:
+         with torch_distributed_zero_first(rank):
+             attempt_download(weights)  # download if not found locally
+-        ckpt = torch.load(weights, map_location=device)  # load checkpoint
++        ckpt = torch.load(weights, map_location=device, weights_only=False)  # load checkpoint
+         model = Model(opt.cfg or ckpt['model'].yaml, ch=3, nc=nc, anchors=hyp.get('anchors')).to(device)  # create
+         exclude = ['anchor'] if (opt.cfg or hyp.get('anchors')) and not opt.resume else []  # exclude keys
+         state_dict = ckpt['model'].float().state_dict()  # to FP32
+diff --git a/utils/datasets.py b/utils/datasets.py
+index 5fe4f7b..0296a11 100644
+--- a/utils/datasets.py
++++ b/utils/datasets.py
+@@ -389,7 +389,7 @@ class LoadImagesAndLabels(Dataset):  # for training/testing
+         self.label_files = img2label_paths(self.img_files)  # labels
+         cache_path = (p if p.is_file() else Path(self.label_files[0]).parent).with_suffix('.cache')  # cached labels
+         if cache_path.is_file():
+-            cache, exists = torch.load(cache_path), True  # load
++            cache, exists = torch.load(cache_path, weights_only=False), True  # load
+             #if cache['hash'] != get_hash(self.label_files + self.img_files) or 'version' not in cache:  # changed
+             #    cache, exists = self.cache_labels(cache_path, prefix), False  # re-cache
+         else:
+diff --git a/utils/general.py b/utils/general.py
+index decdcc6..8cdf492 100644
+--- a/utils/general.py
++++ b/utils/general.py
+@@ -799,7 +799,7 @@ def non_max_suppression_kpt(prediction, conf_thres=0.25, iou_thres=0.45, classes
+ 
+ def strip_optimizer(f='best.pt', s=''):  # from utils.general import *; strip_optimizer()
+     # Strip optimizer from 'f' to finalize training, optionally save as 's'
+-    x = torch.load(f, map_location=torch.device('cpu'))
++    x = torch.load(f, map_location=torch.device('cpu'), weights_only=False)
+     if x.get('ema'):
+         x['model'] = x['ema']  # replace model with ema
+     for k in 'optimizer', 'training_results', 'wandb_id', 'ema', 'updates':  # keys

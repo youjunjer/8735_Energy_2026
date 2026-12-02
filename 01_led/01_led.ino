@@ -1,4 +1,4 @@
-const uint8_t LED_PIN = 26;
+const uint8_t LED_PIN = 18;
 
 void setup() {
   pinMode(LED_PIN, OUTPUT);
@@ -6,8 +6,8 @@ void setup() {
 
 void loop() {
   digitalWrite(LED_PIN, HIGH);
-  delay(500);
+  delay(2000);
 
   digitalWrite(LED_PIN, LOW);
-  delay(500);
+  delay(3000);
 }

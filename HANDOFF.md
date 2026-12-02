@@ -184,3 +184,10 @@ git diff --check
 ```
 
 不要在未確認前刪除或加入上述照片。
+
+## 2026-12-02 韌體交接
+
+- `01_led` 使用 IO18，亮 2 秒、熄 3 秒。已燒錄至 COM10。
+- `20_bread` 選用 `06_LoadNNModelSource=sd`，模型路徑為 `sd:/NN_MDL/yolov7_tiny.nb`，信心門檻為 20%。已燒錄至 COM5。
+- `21_http_yolo` 選用 `06_LoadNNModelSource=flash`，使用內建 YOLOv4-tiny。開發板 IP 的 HTTP 80 埠提供動態 JPEG，人物偵測結果控制 IO18。已燒錄至 COM3，尚待驗證串流與 LED 的實際表現。
+- 兩個 YOLO 範例使用 NMK。重新編譯前，在各草稿資料夾建立 `WiFiPassword.local.h`，內容為 `#define WIFI_PASSWORD "你的 Wi-Fi 密碼"`。Git 會忽略此檔。
